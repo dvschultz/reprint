@@ -1,0 +1,15 @@
+[project]
+name = "reprint"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "imagecodecs>=2025.3.30",
+    "numpy>=2",
+    "pillow>=11.2",
+]
+
+[dependency-groups]
+dev = [
+ "pytest>=8",
+ "pypdf>=5",
+]

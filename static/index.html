@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Reprint · Video to print</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+    <script defer src="/preview.js"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" id="icons" aria-hidden="true">
+      <symbol id="folder" viewBox="0 0 24 24">
+        <path
+          d="M3 19V5a1 1 0 0 1 1-1h6l2.5 3H20a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 10h18"
+        />
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14" />
+      </symbol>
+      <symbol id="filmIcon" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="2" />
+        <path d="M2 8h20M2 16h20M7 4v4m5-4v4m5-4v4M7 16v4m5-4v4m5-4v4" />
+      </symbol>
+      <symbol id="stack" viewBox="0 0 24 24">
+        <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" />
+      </symbol>
+      <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="fitIcon" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5" /></symbol>
+    </svg>
+    <header>
+      <h1>
+        <svg viewBox="0 0 34 34" aria-hidden="true">
+          <path fill="currentColor" d="M1 4h22v4H5v21H1zM8 11h24v20H8z" />
+          <path stroke="white" stroke-width="2" stroke-dasharray="3 2" d="M10 14h20M10 28h20" />
+          <path fill="white" d="m18 17 6 4-6 4z" /></svg
+        >Reprint
+      </h1>
+      <div class="tagline">Video to print</div>
+      <div class="local"><i></i><span>Local session</span></div>
+      <button id="recipes" class="flat">Presets</button>
+      <button id="recent" class="flat" hidden>Last export</button>
+      <button id="guide" class="flat" aria-label="Print guide">
+        <svg><use href="#book" /></svg><span>Print guide</span>
+      </button>
+    </header>
+    <div id="drop" hidden>
+      <div>
+        <svg><use href="#filmIcon" /></svg>
+        <strong>Drop a video to load it</strong>
+        <span>Reprint keeps a temporary copy on this computer.</span>
+      </div>
+    </div>
+    <main>
+      <form id="settings">
+        <fieldset id="inputs">
+          <section>
+            <div class="section-head">
+              <h2>
+                <svg><use href="#filmIcon" /></svg>Source video
+              </h2>
+              <button type="button" class="link" id="sample">Use sample</button>
+            </div>
+            <div class="path">
+              <input
+                id="path"
+                aria-label="Local video path"
+                placeholder="Drop a video or paste its path"
+                spellcheck="false"
+                autocomplete="off"
+              />
+              <button type="button" id="browse" aria-label="Browse for a video" title="Choose video">
+                <svg><use href="#folder" /></svg>
+              </button>
+            </div>
+            <div id="info" role="status">MOV, MP4, MKV, WebM and more</div>
+            <div class="pair" id="range">
+              <label>In · frame<input id="firstFrame" type="number" min="1" value="1" required /></label>
+              <label>Out · frame<input id="lastFrame" type="number" min="1" placeholder="End" /></label>
+              <label
+                >Every Nth<input id="step" type="number" min="1" max="10000" value="1" required
+              /></label>
+            </div>
+          </section>
+          <section>
+            <div class="section-head">
+              <h2>
+                <svg><use href="#stack" /></svg>Sheet layout
+              </h2>
+            </div>
+            <div class="seg" role="group" aria-label="Layout mode">
+              <label><input type="radio" name="mode" value="16mm" checked /><span>16mm</span></label>
+              <label><input type="radio" name="mode" value="35mm" /><span>35mm</span></label>
+              <label><input type="radio" name="mode" value="grid" /><span>Grid</span></label>
+            </div>
+            <div id="small">
+              <div class="pair">
+                <label
+                  >Film stock<select id="film">
+                    <option value="regular">Regular 16</option>
+                    <option value="super">Super 16</option>
+                  </select></label
+                >
+                <label
+                  >Frames per column<input id="rows" type="number" value="30" min="1" max="100" required
+                /></label>
+              </div>
+            </div>
+            <div id="large" class="row" hidden>
+              <span>Perforations</span>
+              <div class="seg compact">
+                <label><input type="radio" name="perf" value="4" checked /><span>4 perf</span></label>
+                <label><input type="radio" name="perf" value="3" /><span>3 perf</span></label>
+              </div>
+            </div>
+            <div id="frameFit" class="row">
+              <span>Frame fit</span>
+              <div class="seg compact" role="group" aria-label="Frame fit">
+                <label title="Resize to the exact frame dimensions"
+                  ><input type="radio" name="fit" value="stretch" checked /><span>Stretch</span></label
+                >
+                <label title="Fit to the frame width and center vertically"
+                  ><input type="radio" name="fit" value="pad" /><span>Pad</span></label
+                >
+                <label title="Fill the frame proportionally and trim the edges"
+                  ><input type="radio" name="fit" value="crop" /><span>Crop</span></label
+                >
+              </div>
+            </div>
+            <div id="grid" hidden>
+              <label class="block">Preset<select id="preset"></select></label>
+              <details id="adjust">
+                <summary>Customize grid</summary>
+                <div class="pair" id="overrides"></div>
+                <button type="button" id="reset" class="link">Reset to preset</button>
+              </details>
+            </div>
+            <p id="description"></p>
+          </section>
+          <section>
+            <div class="section-head">
+              <h2>
+                <svg><use href="#save" /></svg>Output
+              </h2>
+            </div>
+            <div class="seg" role="group" aria-label="File format">
+              <label><input type="radio" name="format" value="pdf" checked /><span>PDF</span></label>
+              <label><input type="radio" name="format" value="tiff" /><span>TIFF</span></label>
+            </div>
+            <div class="row" id="resolution" hidden>
+              <label for="dpi">Resolution</label>
+              <div class="unit">
+                <input type="number" min="72" max="1200" id="dpi" value="600" required /><span>DPI</span>
+              </div>
+            </div>
+            <label class="block" for="output">Save to</label>
+            <div class="path">
+              <input
+                id="output"
+                placeholder="New folder beside video"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                id="destination"
+                aria-label="Choose output folder"
+                title="Choose folder"
+              >
+                <svg><use href="#folder" /></svg>
+              </button>
+            </div>
+            <label class="toggle"
+              ><input type="checkbox" id="keep" /><span></span>Keep extracted PNGs</label
+            >
+            <label class="toggle"
+              ><input type="checkbox" id="printer" checked /><span></span>Check Brother HL-L3210CW</label
+            >
+            <label
+              class="toggle"
+              title="Reduce oversized print frames to 600 PPI. Kept PNGs stay at original size."
+            >
+              <input type="checkbox" id="optimize" /><span></span>Optimize for Brother · 600 PPI</label
+            >
+            <p id="sizeHint" hidden>Print images may be downsampled. Kept PNGs stay full size.</p>
+          </section>
+        </fieldset>
+        <footer>
+          <div role="alert" id="error" hidden></div>
+          <div id="preflight" hidden>
+            <div id="quality"></div>
+            <div id="estimate"></div>
+          </div>
+          <div id="progress" hidden role="status">
+            <div id="workingName"></div>
+            <div class="row">
+              <strong id="phase"></strong><button type="button" class="link" id="cancel">Cancel</button>
+            </div>
+            <progress max="1"></progress>
+          </div>
+          <button class="primary" type="submit" id="start">
+            <svg><use href="#save" /></svg><span>Export PDF</span>
+          </button>
+        </footer>
+      </form>
+      <div id="workspace">
+        <div id="welcome">
+          <div>
+            <svg viewBox="0 0 156 118" aria-hidden="true">
+              <defs>
+                <linearGradient id="sky" x2="0" y2="1">
+                  <stop stop-color="#d74a29" />
+                  <stop offset="1" stop-color="#ffba68" />
+                </linearGradient>
+                <g id="still" stroke="none">
+                  <path d="M0 0h90v65H0z" fill="url(#sky)" />
+                  <circle cx="58" cy="29" r="12" fill="#ffe0a1" />
+                  <path d="M0 43q14-21 35-6t33-2q9-12 22 0v30H0" fill="#883848" />
+                  <path d="M0 53q20-14 44 0t46-6v18H0" fill="#422b43" />
+                </g>
+              </defs>
+              <use href="#still" x="18" y="17" transform="rotate(-12 63 50)" opacity=".45" />
+              <use href="#still" x="49" y="31" transform="rotate(11 94 64)" opacity=".65" />
+              <rect x="22" y="15" width="112" height="88" rx="5" fill="#151518" stroke="#606165" />
+              <path d="M28 22h101M28 96h101" stroke="#97999c" stroke-width="4" stroke-dasharray="5 7" />
+              <use href="#still" x="33" y="26" />
+            </svg>
+            <h2>Drop a video here</h2>
+            <p>Preview your film strips or contact sheets before printing.</p>
+            <div>
+              <button class="primary" id="choose">Choose video</button>
+              <button id="demo">Try the sample</button>
+            </div>
+          </div>
+        </div>
+        <div id="editor" hidden>
+          <div class="toolbar">
+            <div class="title">Sheet preview <span id="badge" role="status"></span></div>
+            <div class="tools">
+              <button id="inspectFrame">Inspect frame</button>
+              <button id="guides" aria-pressed="false" title="Show printer margins">Margins</button>
+              <button id="minus" aria-label="Zoom out">−</button
+              ><button id="zoom" title="Reset zoom">100%</button>
+              <button id="plus" aria-label="Zoom in">+</button
+              ><button id="fit" aria-label="Fit sheet" title="Fit sheet">
+                <svg><use href="#fitIcon" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="stage">
+            <div id="surface">
+              <canvas id="paper" aria-label="Sheet preview. Click a frame to inspect it."></canvas>
+            </div>
+          </div>
+          <div class="status">
+            <span id="paperSize"></span>
+            <div class="nav">
+              <button id="firstPage" aria-label="First sheet">‹‹</button>
+              <button id="prev" aria-label="Previous sheet">
+                <svg><use href="#arrow" /></svg></button
+              ><label id="page"
+                >Sheet <input id="jump" type="number" aria-label="Sheet number" min="1" value="1" />
+                <span id="pages"></span></label
+              ><button id="next" aria-label="Next sheet">
+                <svg><use href="#arrow" /></svg>
+              </button>
+              <button id="lastPage" aria-label="Last sheet">››</button>
+            </div>
+            <span id="capacity"></span>
+          </div>
+          <div id="clip">
+            <div class="strip-head">
+              <strong id="clipName">Sample sequence</strong><span id="stats"></span>
+            </div>
+            <div id="timeline">
+              <div id="strip" aria-hidden="true"></div>
+              <div id="selection"></div>
+              <input type="range" min="1" value="1" id="scrub" aria-label="Go to source frame" />
+            </div>
+            <div id="trim">
+              <button id="markIn">Set in</button>
+              <span id="cursor"></span>
+              <button id="markOut">Set out</button>
+              <button id="fullLength">Full clip</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <dialog id="inspect">
+      <form method="dialog"><button class="close" aria-label="Close inspector">×</button></form>
+      <h2 id="frameTitle">Frame inspector</h2>
+      <div id="compare">
+        <figure>
+          <figcaption>Original</figcaption>
+          <canvas id="original"></canvas>
+        </figure>
+        <figure>
+          <figcaption id="placedLabel">Printed frame</figcaption>
+          <canvas id="placed"></canvas>
+        </figure>
+      </div>
+      <p id="trimNote" role="status"></p>
+      <div class="row">
+        <button class="flat" id="earlier">Previous</button>
+        <div id="tryFit" class="seg">
+          <button data-fit="stretch">Stretch</button><button data-fit="pad">Pad</button
+          ><button data-fit="crop">Crop</button>
+        </div>
+        <button class="flat" id="later">Next</button>
+      </div>
+    </dialog>
+    <dialog id="saved">
+      <form method="dialog"><button class="close" aria-label="Close presets">×</button></form>
+      <h2>Print presets</h2>
+      <p>
+        Save layout, frame interval and output settings on this computer. The clip, trim and destination
+        stay separate.
+      </p>
+      <form id="saveRecipe" class="path">
+        <input
+          id="recipeName"
+          aria-label="Preset name"
+          placeholder="Name these settings"
+          maxlength="64"
+          required
+        />
+        <button type="submit" class="link">Save</button>
+      </form>
+      <div id="savedList"></div>
+      <p id="presetError" role="alert"></p>
+    </dialog>
+    <dialog id="help">
+      <form method="dialog"><button class="close" aria-label="Close guide">×</button></form>
+      <h2>From video to paper</h2>
+      <h3>1. Choose a video</h3>
+      <p>
+        Drop a video anywhere in the app. Reprint makes a temporary local copy and defaults to saving
+        exports in <span id="defaultFolder">~/Movies</span>. To work directly from the original, use the
+        folder button or paste its path. Extract every frame for the original sequence, or enter 2 to
+        take frames 1, 3, 5 and so on.
+      </p>
+      <h3>2. Review the layout</h3>
+      <p>
+        Drag along the strip to choose a frame. Set in and out to keep an inclusive range. Every Nth
+        starts at the in frame. Click a frame on the sheet to compare fits. Sheet counts and positions
+        are approximate when the video doesn't specify a frame count.
+      </p>
+      <p>
+        16mm and 35mm run backwards down the columns, flipped vertically for the film template. Grid
+        reads forward across the rows.
+      </p>
+      <p>
+        <b>Stretch</b> resizes the image to the exact frame dimensions. <b>Pad</b> preserves proportions
+        at full width. Tall images may overlap. <b>Crop</b> fills the frame without distortion and trims
+        equal amounts from opposite edges.
+      </p>
+      <h3>3. Export and print</h3>
+      <p>
+        Each export creates a new folder with one PDF or a TIFF for each page. Allow space for
+        full-resolution PNGs during extraction, even if you discard them afterward.
+      </p>
+      <p>
+        Print at <b>100% / actual size</b> with page fitting off. For the Brother HL-L3210CW, choose the
+        color AirPrint queue and 600 DPI. The printer check reports margins and resolution. It never
+        starts a print job. Optimize for Brother reduces oversized print images to about 600 PPI and sets
+        TIFF output to 600 DPI. Leave it off to keep original PDF pixels. Size and time estimates vary
+        with image detail and computer speed.
+      </p>
+    </dialog>
+    <dialog id="result">
+      <form method="dialog"><button class="close" aria-label="Close results">×</button></form>
+      <h2>Export complete</h2>
+      <p id="summary"></p>
+      <div id="location"></div>
+      <p id="report"></p>
+      <p id="revealError" role="alert"></p>
+      <button id="reveal" class="primary">
+        <svg><use href="#folder" /></svg><span id="revealLabel">Open folder</span>
+      </button>
+    </dialog>
+  </body>
+</html>

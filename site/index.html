@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reprint — Laser printing on film</title>
+    <meta
+      name="description"
+      content="Prepare digital video for laser printing on 16mm and 35mm film. Explore films, workshop reels, and the free Reprint app."
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="data:," />
+    <script src="films.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Reprint</h1>
+      <p>Open-source software for laser printing digital video onto 16mm and 35mm film.</p>
+      <div class="download">
+        <a class="button" href="Reprint.dmg" download
+          >Download for Mac <span aria-hidden="true">↓</span></a
+        >
+        <a href="#software">Installation &amp; source</a>
+      </div>
+    </header>
+    <main>
+      <section id="films" aria-labelledby="programme">
+        <div class="screen">
+          <div id="player">
+            <a href="https://vimeo.com/1009325872" aria-label="Play Black Sun Electro Static" id="play">
+              <img
+                id="poster"
+                alt=""
+                fetchpriority="high"
+                src="https://i.vimeocdn.com/video/1926505885-758134be74274b1d6d20ebf3cee2f0fe115405fc7e5e32fe77b9153da57360a2-d_1280"
+              />
+              <span aria-hidden="true" class="triangle"></span>
+            </a>
+          </div>
+          <div class="caption">
+            <span id="credit" aria-live="polite">16mm &amp; 35mm · Sound by Kamuter</span>
+            <a id="external" href="https://vimeo.com/1009325872" target="_blank" rel="noopener"
+              >Watch on Vimeo ↗</a
+            >
+          </div>
+        </div>
+        <div class="programme">
+          <h2 id="programme">Selected works</h2>
+          <ol>
+            <li>
+              <a
+                href="https://vimeo.com/1009325872"
+                aria-current="true"
+                data-credit="16mm &amp; 35mm · Sound by Kamuter"
+              >
+                <span class="number">01</span
+                ><span>Black Sun Electro Static<small>Derrick Schultz · 2023–24</small></span
+                ><time datetime="PT3M51S">03:51</time></a
+              >
+            </li>
+            <li>
+              <a
+                href="https://vimeo.com/815445471"
+                data-credit="16mm · Workshop led by Derrick Schultz &amp; Adrian Cebreros"
+                data-image="https://i.vimeocdn.com/video/1650526705-f065cbc721fe3484e09ead45bf2e64278257a1550e1a5ef8018b417c5fb8764d-d_1280"
+              >
+                <span class="number">02</span
+                ><span>Laser Printer Animations on 16mm Film<small>MONO NO AWARE · 2023</small></span
+                ><time datetime="PT11M35S">11:35</time></a
+              >
+            </li>
+            <li>
+              <a
+                href="https://vimeo.com/1025349880"
+                data-credit="16mm · Desktop Cinema"
+                data-image="https://i.vimeocdn.com/video/1944906639-c6af94cbb9e4b3c16643d81644f058883059acb203bdf19367f5d5716a0cf5fb-d_1280"
+              >
+                <span class="number">03</span
+                ><span
+                  >Desktop Cinema<br />16mm LaserJet Animations<small>MONO NO AWARE · 2024</small></span
+                ><time datetime="PT8M8S">08:08</time></a
+              >
+            </li>
+          </ol>
+          <p class="submission">
+            Made a film with this technique?
+            <a
+              href="mailto:dvsmethid@gmail.com?subject=Reprint%20film%20submission&amp;body=Film%20title%3A%20%0D%0AFilmmaker%3A%20%0D%0AViewing%20link%3A%20"
+              >Email a link</a
+            >
+            for a chance to be featured here.
+          </p>
+          <div class="technique">
+            <h2>The technique</h2>
+            <p>
+              For <em>Black Sun Electro Static</em>, Derrick Schultz combined machine-generated video
+              with laser prints on 35mm and 16mm film.
+            </p>
+            <p>
+              Reprint separates a video into frames and arranges them in strips sized for clear film
+              leader. A scan brings the texture of the print back into the moving image.
+            </p>
+            <a href="https://mononoawarefilm.com/community-workshops">MONO NO AWARE workshops ↗</a>
+          </div>
+        </div>
+      </section>
+      <section id="software" aria-labelledby="install">
+        <img
+          src="reprint.png"
+          loading="lazy"
+          width="1360"
+          height="850"
+          alt="The Reprint interface showing a sheet of 300 sunset frames arranged for 16mm film."
+        />
+        <div>
+          <h2 id="install">Software</h2>
+          <h3>Reprint for Mac</h3>
+          <p>
+            Choose a clip, set your in and out frames, and check the crop. Export a PDF or TIFF and print
+            at actual size. Your video stays on your Mac.
+          </p>
+          <a class="button" href="Reprint.dmg" download
+            >Download for Mac <span aria-hidden="true">↓</span></a
+          >
+          <small>v0.1.0 · Apple Silicon · macOS 14+</small>
+          <p>
+            Open the disk image, drag Reprint into Applications, then open it. The app launches in your
+            browser.
+          </p>
+          <p>A Windows installer is not yet available.</p>
+          <a href="Reprint-source.zip" download>Download source code ↓</a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span
+        >Developed by Derrick Schultz /
+        <a href="https://artificial-images.com/">Artificial Images</a></span
+      ><a href="#">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

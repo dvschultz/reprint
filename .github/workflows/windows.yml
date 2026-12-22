@@ -1,0 +1,82 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign Reprint and Setup with Microsoft Artifact Signing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    environment: ${{ inputs.sign && 'windows-signing' || 'windows-test' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Prepare Windows tools
+        run: ./windows/build.ps1 -Stage Tools
+      - name: Test the print workflow
+        run: |
+          $version = '26.09.0-0'
+          $archive = "$env:RUNNER_TEMP/poppler.zip"
+          Invoke-WebRequest "https://github.com/oschwartz10612/poppler-windows/releases/download/v$version/Release-$version.zip" -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne '7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0') {
+            throw 'Poppler checksum mismatch'
+          }
+          Expand-Archive $archive "$env:RUNNER_TEMP/poppler"
+          $bin = (Get-ChildItem "$env:RUNNER_TEMP/poppler" -Recurse -Filter pdftoppm.exe).DirectoryName
+          $env:Path = "$PWD/build/windows/tools;$bin;$env:Path"
+          Get-Command pdftoppm, ffmpeg, ffprobe
+          ./build/windows/venv/Scripts/python.exe -m pytest -q .
+      - name: Bundle the desktop app
+        run: ./windows/build.ps1 -Stage App
+      - name: Authenticate with Azure
+        if: inputs.sign
+        uses: azure/login@514eba5804f0f7e4d1ff10eb33856fe14bc5f3f2 # v2.3.2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign Reprint
+        if: inputs.sign
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\dist\Reprint\Reprint.exe
+      - name: Compile Setup
+        run: ./windows/build.ps1 -Stage Installer
+      - name: Sign Setup
+        if: inputs.sign
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\dist\Reprint-Setup.exe
+      - name: Install, export PDF and TIFF, and uninstall
+        run: ./windows/test-installer.ps1 -RequireSignature:$${{ inputs.sign }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Reprint-Windows-x64-${{ inputs.sign && 'signed' || 'unsigned' }}
+          path: |
+            dist/Reprint-Setup.exe
+            dist/Reprint-Setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 7
