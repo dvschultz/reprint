@@ -2,13 +2,16 @@
 
 import base64
 import io
+from pathlib import Path
 import shutil
 import subprocess
 from unittest.mock import Mock
 
 import pytest
 from PIL import Image
+from pypdf import PdfReader
 
+import jobs
 import video
 
 
@@ -31,6 +34,84 @@ def thumb(url):
     header, encoded = url.split(",")
     assert header == "data:image/jpeg;base64"
     return Image.open(io.BytesIO(base64.b64decode(encoded)))
+
+
+def single_frame(folder, image, sar="1/1"):
+    image.save(folder / "source.png")
+    path = folder / "source.mov"
+    subprocess.run(["ffmpeg", "-v", "error", "-i", "source.png", "-vf", f"setsar={sar}",
+                    "-c:v", "png", path.name], cwd=folder, check=True)
+    return path
+
+
+def test_transparent_video_previews_on_white(tmp_path):
+    image = Image.new("RGBA", (120, 80), (255, 0, 0, 0))
+    image.paste((255, 0, 0, 128), (40, 0, 80, 80))
+    image.paste((0, 0, 255, 255), (80, 0, 120, 80))
+    clip = single_frame(tmp_path, image)
+    for url in (video.probe(clip)["thumbnail"], video.preview(clip)[0],
+                video.preview_range(clip, 1, 1)[0], video.preview_range(clip, 1, 1, large=True)[0]):
+        with thumb(url) as preview:
+            for i, expected in enumerate(((255, 255, 255), (255, 127, 127), (0, 0, 255))):
+                pixel = preview.getpixel((round((i + 0.5) * preview.width / 3), preview.height // 2))
+                assert pixel == pytest.approx(expected, abs=4)
+
+
+def test_rotated_anamorphic_preview(tmp_path):
+    source = single_frame(tmp_path, Image.new("RGB", (720, 480)), "32/27")
+    rotated = tmp_path / "rotated.mov"
+    result = subprocess.run(["ffmpeg", "-v", "error", "-display_rotation", "90", "-i", source,
+                             "-c", "copy", rotated], capture_output=True, text=True)
+    if "Unrecognized option" in result.stderr:
+        pytest.skip("This FFmpeg cannot create a video rotation tag.")
+    assert result.returncode == 0, result.stderr
+    info = video.probe(rotated)
+    assert info["display_aspect"] == pytest.approx(9 / 16)
+    assert thumb(info["thumbnail"]).size == (90, 160)
+
+
+@pytest.mark.parametrize("fit,fmt,optimize", [
+    ("pad", "pdf", True), ("pad", "tiff", False),
+    ("crop", "pdf", False), ("crop", "tiff", True),
+])
+def test_anamorphic_video_print(tmp_path, fit, fmt, optimize):
+    image = Image.new("RGB", (720, 480), "red")
+    image.paste("blue", (72, 0, 648, 480))
+    clip = single_frame(tmp_path, image, "32/27")
+    info = jobs.inspect_video({"path": str(clip)})
+    assert (info["width"], info["height"]) == image.size
+    assert info["display_aspect"] == pytest.approx(16 / 9)
+    assert thumb(info["thumbs"][0]).size == (240, 135)
+    assert thumb(video.preview_range(clip, 1, 1, large=True)[0]).size == (720, 405)
+
+    manager = jobs.JobManager()
+    manager.start(dict(path=str(clip), output=str(tmp_path), mode="16mm", format=fmt,
+                       fit=fit, optimize=optimize, keep=True, dpi=288))
+    manager.worker.join(timeout=30)
+    result = manager.status()
+    assert result["phase"] == "done", result
+    folder = Path(result["folder"])
+    with Image.open(next((folder / "frames").glob("*.png"))) as original:
+        assert original.size == image.size
+        assert original.tobytes() == image.tobytes()
+    if optimize:
+        assert ("246 × 139" if fit == "pad" else "321 × 181") in result["report"]
+    if fmt == "pdf":
+        pdf = folder / "sheets.pdf"
+        embedded = PdfReader(pdf).pages[0]["/Resources"]["/XObject"]["/I0"]
+        assert (embedded["/Width"], embedded["/Height"]) == ((246, 139) if optimize else image.size)
+        subprocess.run(["pdftoppm", "-r", "288", pdf, folder / "proof"], check=True)
+        proof = folder / "proof-1.ppm"
+    else:
+        proof = folder / "page-0001.tif"
+    with Image.open(proof) as page:
+        scale = page.width / 612
+        # A 16:9 pad leaves 2.52 pt of paper at top. Crop removes 11.6%
+        # from each side, so neither red edge should reach the sheet.
+        top = page.getpixel((round(44.75 * scale), round(53.6 * scale)))
+        left = page.getpixel((round(31 * scale), round(63 * scale)))
+        assert top == pytest.approx((255, 255, 255) if fit == "pad" else (0, 0, 255), abs=3)
+        assert left == pytest.approx((255, 0, 0) if fit == "pad" else (0, 0, 255), abs=3)
 
 
 @pytest.mark.parametrize("count", [6, 20])

@@ -41,7 +41,7 @@ class BrotherCheck:
             self.clearance = edge
             self.closest = frame.path.name
         width, height = frame.display_size
-        w, h = right - left, bottom - top
+        w, h = self.layout.placed_size(width, height)
         ppi = min(width * 72 / w, height * 72 / h)
         if ppi < self.min_ppi - 1e-6:
             self.min_ppi = ppi

@@ -1,10 +1,27 @@
 """Exercise the packaged server in isolation without opening browser windows."""
 
+from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
 import tempfile
 import time
 from urllib.request import Request, urlopen
+
+
+@contextmanager
+def temporary_home():
+    """Exercise blank Save to without touching the artist's Movies directory."""
+    with tempfile.TemporaryDirectory() as folder:
+        home = os.environ.get("HOME")
+        os.environ["HOME"] = folder
+        try:
+            yield Path(folder)
+        finally:
+            if home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = home
 
 
 def check(url):
@@ -29,16 +46,17 @@ def check(url):
     config = call("config")
     assert not config["missing"]
     path = config["sample"]
-    assert call("inspect", {"path": path})["frames"] == 300
+    sample = call("inspect", {"path": path})
+    assert sample["frames"] == 300 and sample["path"] == path
     thumbs = call("preview", dict(path=path, first=115, count=3, step=5))["thumbs"]
     assert len(thumbs) == 3 and thumbs[0].startswith("data:image/jpeg;")
-    with tempfile.TemporaryDirectory() as folder:
+    with temporary_home() as folder:
         for fmt in ("pdf", "tiff"):
             call(
                 "start",
                 dict(
                     path=path,
-                    output=folder,
+                    output="" if fmt == "pdf" else str(folder),
                     mode="35mm" if fmt == "pdf" else "16mm",
                     fit="crop",
                     format=fmt,
@@ -56,6 +74,8 @@ def check(url):
                     break
                 time.sleep(0.1)
             assert status["phase"] == "done", status
+            expected = folder / "Movies" if fmt == "pdf" else folder
+            assert Path(status["folder"]).parent.resolve() == expected.resolve(), status
             output = Path(status["folder"]) / (
                 "sheets.pdf" if fmt == "pdf" else "page-0001.tif"
             )

@@ -137,9 +137,8 @@ class PDF:
             if layout.fit == "crop":
                 # Clip the unit square in cell coordinates, then enlarge the
                 # native image around its center along the overflowing axis.
-                w, h = frame.display_size
-                ratio = (w / h) / (layout.item_width / layout.item_height)
-                sx, sy = max(1, ratio), max(1, 1 / ratio)
+                w, h = layout.placed_size(*frame.display_size)
+                sx, sy = w / layout.item_width, h / layout.item_height
                 cover = (sx, 0, 0, sy, (1 - sx) / 2, (1 - sy) / 2)
                 commands.append(f"0 0 1 1 re W n {' '.join(map(number, cover))} cm")
             if frame.orientation in ORIENTATION_MATRIX:

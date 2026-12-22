@@ -30,6 +30,8 @@ jobs:
           enable-cache: false
       - name: Prepare Windows tools
         run: ./windows/build.ps1 -Stage Tools
+      - name: Test preview controls
+        run: node --test test_preview.cjs
       - name: Test the print workflow
         run: |
           $version = '26.09.0-0'

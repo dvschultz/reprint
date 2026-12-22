@@ -5,7 +5,7 @@ from pathlib import Path
 from shutil import copyfileobj
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageCms, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageCms, ImageDraw, ImageFont
 
 from frame import Frame
 from layout import Layout
@@ -54,10 +54,15 @@ def tiff_page(layout, placements, index, dpi, output):
         except (ImageCms.PyCMSError, OSError, RuntimeError, SyntaxError, ValueError) as error:
             raise ValueError(f"Cannot read {source.path}: {error}") from error
         target = right - left, bottom - top
+        region = None
         if layout.fit == "crop":
-            frame = ImageOps.fit(frame, target, Image.Resampling.LANCZOS)
-        else:
-            frame = frame.resize(target, Image.Resampling.LANCZOS)
+            # Crop a centered fraction of the source pixels. Their display
+            # aspect need not match the raster's width/height ratio.
+            w, h = layout.placed_size(*frame.size)
+            x = frame.width * (1 - layout.item_width / w) / 2
+            y = frame.height * (1 - layout.item_height / h) / 2
+            region = (x, y, frame.width - x, frame.height - y)
+        frame = frame.resize(target, Image.Resampling.LANCZOS, box=region)
         if layout.film:
             frame = frame.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         page.paste(frame, (left, top), frame if frame.mode == "RGBA" else None)

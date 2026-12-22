@@ -21,6 +21,7 @@ let config,
   request = 0,
   transfer,
   timer,
+  jobId,
   pollTimer;
 const count = (n) => n.toLocaleString();
 function message(text = "") {
@@ -130,6 +131,15 @@ function refresh() {
       : "New folder beside video";
   draw(true);
 }
+function frameFit(fit, sheet) {
+  const ratio = clip.display_aspect;
+  const cell = sheet.item_width / sheet.item_height;
+  return {
+    fx: fit === "crop" ? Math.min(1, cell / ratio) : 1,
+    fy: fit === "crop" ? Math.min(1, ratio / cell) : 1,
+    pad: fit === "pad" ? cell / ratio : 1,
+  };
+}
 function draw(anchor = false) {
   if (!config || !clip) return;
   const data = settings(),
@@ -139,12 +149,9 @@ function draw(anchor = false) {
   const { total, pages, step, first, images } = preparePage(data, s, anchor === true);
   const start = (page - 1) * capacity;
   const estimated = clip.estimated || !clip.frames;
-  const ratio = clip.height / clip.width;
-  const height = data.fit === "pad" ? w * ratio : h;
   // Source fractions keep the crop centered even when thumbnail dimensions are rounded.
-  const crop = data.fit === "crop";
-  const fractionX = crop ? Math.min(1, (w * ratio) / h) : 1;
-  const fractionY = crop ? Math.min(1, h / (w * ratio)) : 1;
+  const { fx, fy, pad } = frameFit(data.fit, s);
+  const height = h * pad;
   const margin = parseFloat(getComputedStyle($("surface")).paddingLeft) * 2;
   const scale =
     Math.min(($("stage").clientWidth - margin) / pw, ($("stage").clientHeight - margin) / ph) * zoom;
@@ -181,8 +188,8 @@ function draw(anchor = false) {
     if (s.film) ctx.scale(1, -1);
     if (image) {
       const { naturalWidth: iw, naturalHeight: ih } = image;
-      const sw = iw * fractionX,
-        sh = ih * fractionY;
+      const sw = iw * fx,
+        sh = ih * fy;
       ctx.drawImage(image, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, w, height);
     } else {
       ctx.fillStyle = "#e7e6e2";
@@ -196,7 +203,7 @@ function draw(anchor = false) {
     ctx.setLineDash([4, 3]);
     ctx.strokeRect(12.246, 12.246, pw - 24.492, ph - 24.492);
   }
-  const selected = cells.find((cell) => cell.number === cursor);
+  const selected = cells.find((cell) => cell.number === sheetFrame);
   if (selected && showCursor) {
     ctx.lineWidth = 2 / scale;
     ctx.setLineDash([]);
@@ -230,7 +237,7 @@ function draw(anchor = false) {
       count(pages) +
       (pages === 1 ? " sheet" : " sheets")
     : "Frame count unknown";
-  preflight(data, s, total, pages, height);
+  preflight(data, s, total, pages, height, fx, fy);
 }
 function setMedia(media) {
   clip = media;
@@ -359,6 +366,7 @@ async function pick(kind) {
 }
 function updateJob(status, initial = false) {
   clearTimeout(pollTimer);
+  jobId = status.job_id;
   busy = ["reading", "extracting", "rendering"].includes(status.phase);
   $("inputs").disabled = busy;
   $("recipes").disabled = busy;
@@ -402,21 +410,34 @@ function updateJob(status, initial = false) {
   }
 }
 async function poll(initial = false) {
+  const expectedJob = jobId;
   try {
     const status = await api("status");
+    if (expectedJob !== jobId) return;
     document.querySelector(".local").classList.remove("off");
     message();
+    // A delayed poll may miss the end of one export and see another tab's job.
+    if (!initial && status.job_id !== expectedJob) {
+      updateJob({
+        phase: "error",
+        error: "This export is no longer current. Reload to see the latest export.",
+      });
+      return;
+    }
     updateJob(status, initial);
   } catch (err) {
+    if (expectedJob !== jobId) return;
     document.querySelector(".local").classList.add("off");
     message("Connection lost. Checking the local server again…");
-    pollTimer = setTimeout(poll, 2000);
+    pollTimer = setTimeout(poll, 2000, initial);
   }
 }
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!clip || busy) return;
   const data = settings();
+  clearTimeout(pollTimer);
+  jobId = null;
   message();
   $("cancel").disabled = false;
   $("cancel").textContent = "Cancel";
@@ -433,22 +454,26 @@ form.addEventListener("submit", async (e) => {
   }
 });
 $("cancel").onclick = async () => {
+  const target = jobId;
   $("cancel").disabled = true;
   $("cancel").textContent = "Stopping…";
   try {
-    await api("cancel", {});
+    await api("cancel", { job_id: target });
   } catch (err) {
+    if (target !== jobId || !busy) return;
     message(err.message);
     $("cancel").disabled = false;
+    $("cancel").textContent = "Cancel";
   }
 };
 $("guide").onclick = () => $("help").showModal();
 $("recent").onclick = () => $("result").showModal();
 $("reveal").onclick = async () => {
+  const target = jobId;
   try {
-    await api("reveal", {});
+    await api("reveal", { job_id: target });
   } catch (err) {
-    $("revealError").textContent = err.message;
+    if (target === jobId) $("revealError").textContent = err.message;
   }
 };
 $("browse").onclick = () => pick("video");

@@ -205,8 +205,8 @@ class ReprintServer(ThreadingHTTPServer):
             ("POST", "/api/presets"): presets.change,
             ("POST", "/api/start"): self.start,
             ("POST", "/api/discard"): self.discard,
-            ("POST", "/api/cancel"): lambda _: self.manager.cancel(),
-            ("POST", "/api/reveal"): lambda _: self.manager.reveal(),
+            ("POST", "/api/cancel"): lambda data: self.manager.cancel(data.get("job_id")),
+            ("POST", "/api/reveal"): lambda data: self.manager.reveal(data.get("job_id")),
             ("POST", "/api/pick"): lambda data: {"path": pick_path(data.get("kind"))},
         }
 

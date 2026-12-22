@@ -2,7 +2,8 @@
 
 // All frame numbers outside the canvas drawing loop are 1-based source positions.
 let cells = [],
-  cursor,
+  playhead,
+  sheetFrame,
   showCursor,
   view,
   pendingPage,
@@ -32,7 +33,7 @@ function resetPreview() {
   detail?.abort();
   cache.clear();
   view = null;
-  cursor = null;
+  playhead = sheetFrame = null;
   showCursor = false;
   zoom = 1;
   $("editor").hidden = !clip;
@@ -120,23 +121,24 @@ function preparePage(data, s, anchor) {
   const last = Math.max(first, data.last || clip.frames || first + (capacity - 1) * step);
   const total = Math.floor((last - first) / step) + 1;
   const pages = Math.ceil(total / capacity);
-  if (anchor && cursor != null) {
-    const idx = clamp(Math.round((cursor - first) / step), 0, total - 1);
-    cursor = first + idx * step;
+  // The playhead can be outside the trim or between sampled frames. Only snap
+  // the sheet highlight, so a later thumbnail redraw cannot move the trim handle.
+  if (anchor && playhead != null) {
+    const idx = clamp(Math.round((playhead - first) / step), 0, total - 1);
+    sheetFrame = first + idx * step;
     page = 1 + Math.floor((s.film ? total - 1 - idx : idx) / capacity);
   }
   page = clamp(page, 1, pages);
   const start = (page - 1) * capacity;
   const length = Math.min(capacity, total - start);
   const low = first + (s.film ? total - start - length : start) * step;
-  if (!anchor || cursor == null) {
-    if (cursor == null || cursor < low || cursor > low + (length - 1) * step) {
-      cursor = low + (s.film ? length - 1 : 0) * step;
-    }
+  if (sheetFrame == null || sheetFrame < low || sheetFrame > low + (length - 1) * step) {
+    // Initial load or explicit navigation to another sheet.
+    playhead = sheetFrame = low + (s.film ? length - 1 : 0) * step;
   }
   const images = requestPage(low, length, step);
-  $("scrub").value = cursor;
-  $("cursor").textContent = "Frame " + count(cursor) + " / " + (clip.frames ? count(clip.frames) : "?");
+  $("scrub").value = playhead;
+  $("cursor").textContent = "Frame " + count(playhead) + " / " + (clip.frames ? count(clip.frames) : "?");
   const n = clip.frames || last;
   $("selection").style.left = clamp(((first - 1) * 100) / n, 0, 100) + "%";
   $("selection").style.right = clamp(((n - last) * 100) / n, 0, 100) + "%";
@@ -147,18 +149,13 @@ function durationLabel(seconds) {
   if (seconds < 3600) return Math.ceil(seconds / 60) + " min";
   return (seconds / 3600).toFixed(1) + " h";
 }
-function preflight(data, s, total, pages, height) {
+function preflight(data, s, total, pages, height, fx, fy) {
   const { width: w, height: h } = clip;
-  const ppi = Math.min((w * 72) / s.item_width, (h * 72) / height);
-  const fitScale = Math.min(1, 600 / ppi);
-  const stretch = !data.fit || data.fit === "stretch";
-  const printW = data.optimize
-    ? Math.min(w, Math.ceil(stretch ? (s.item_width * 600) / 72 : fitScale * w))
-    : w;
-  const printH = data.optimize
-    ? Math.min(h, Math.ceil(stretch ? (height * 600) / 72 : fitScale * h))
-    : h;
-  const printed = Math.min((printW * 72) / s.item_width, (printH * 72) / height);
+  const placedW = s.item_width / fx, placedH = height / fy;
+  const ppi = Math.min((w * 72) / placedW, (h * 72) / placedH);
+  const printW = data.optimize ? Math.min(w, Math.ceil((placedW * 600) / 72)) : w;
+  const printH = data.optimize ? Math.min(h, Math.ceil((placedH * 600) / 72)) : h;
+  const printed = Math.min((printW * 72) / placedW, (printH * 72) / placedH);
   const warnings = [];
   if (data.printer) {
     if (ppi < 599.999) warnings.push("below 600");
@@ -193,7 +190,7 @@ function preflight(data, s, total, pages, height) {
     "Rough output estimate including kept frames. Allow extra space for temporary files.";
 }
 function go(number) {
-  cursor = number;
+  playhead = number;
   showCursor = true;
   draw(true);
 }
@@ -216,23 +213,15 @@ $("guides").onclick = () => {
   $("guides").setAttribute("aria-pressed", $("guides").getAttribute("aria-pressed") !== "true");
   draw();
 };
-$("scrub").oninput = () => {
-  const frame = Number($("scrub").value);
-  go(frame);
-  // The handle can move outside a trim so the artist can extend either end.
-  $("scrub").value = frame;
-  $("cursor").textContent = "Frame " + count(frame) + " / " + count(clip.frames);
-};
+$("scrub").oninput = () => go(Number($("scrub").value));
 $("markIn").onclick = () => {
-  $("firstFrame").value = $("scrub").value;
+  $("firstFrame").value = playhead;
   if (+$("lastFrame").value < +$("firstFrame").value) $("lastFrame").value = "";
-  cursor = +$("firstFrame").value;
   refresh();
 };
 $("markOut").onclick = () => {
-  $("lastFrame").value = $("scrub").value;
+  $("lastFrame").value = playhead;
   if (+$("lastFrame").value < +$("firstFrame").value) $("firstFrame").value = 1;
-  cursor = +$("lastFrame").value;
   refresh();
 };
 $("fullLength").onclick = () => {
@@ -250,36 +239,33 @@ $("paper").onclick = (e) => {
   const cell = cells.findLast((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.height);
   if (cell) openInspector(cell.number);
 };
-$("inspectFrame").onclick = () => openInspector(cursor);
+$("inspectFrame").onclick = () => openInspector(playhead);
 $("inspect").onclose = () => detail?.abort();
-$("earlier").onclick = () => openInspector(cursor - settings().step);
-$("later").onclick = () => openInspector(cursor + settings().step);
+$("earlier").onclick = () => openInspector(sheetFrame - settings().step);
+$("later").onclick = () => openInspector(sheetFrame + settings().step);
 async function openInspector(number) {
   go(number);
   const d = settings(),
     s = layout(d);
   $("inspect").showModal();
-  $("frameTitle").textContent = "Frame " + count(cursor);
+  $("frameTitle").textContent = "Frame " + count(sheetFrame);
   $("tryFit").hidden = !s.film;
-  $("earlier").disabled = cursor - d.step < d.first;
-  $("later").disabled = cursor + d.step > (d.last || clip.frames);
+  $("earlier").disabled = sheetFrame - d.step < d.first;
+  $("later").disabled = sheetFrame + d.step > (d.last || clip.frames);
   $("trimNote").textContent = "Loading frame…";
   $("compare").hidden = true;
   detail?.abort();
   detail = new AbortController();
   const { signal } = detail;
   try {
-    const [img] = await previews(clip, { kind: "detail", first: cursor }, signal);
+    const [img] = await previews(clip, { kind: "detail", first: sheetFrame }, signal);
     if (signal.aborted) return;
     if (!img) throw new Error("Could not decode this frame.");
     $("compare").hidden = false;
     function paint() {
       const data = settings(),
-        ratio = clip.width / clip.height,
         cell = s.item_width / s.item_height;
-      const fx = data.fit === "crop" ? Math.min(1, cell / ratio) : 1;
-      const fy = data.fit === "crop" ? Math.min(1, ratio / cell) : 1;
-      const pad = data.fit === "pad" ? cell / ratio : 1;
+      const { fx, fy, pad } = frameFit(data.fit, s);
       const a = $("original"),
         b = $("placed");
       a.width = img.naturalWidth;

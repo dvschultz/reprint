@@ -73,7 +73,7 @@ def _run(path, program, args, cwd=None):
 def _streams(path, identity):
     raw = _run(path, "ffprobe", [
         "-select_streams", "V:0", "-show_entries",
-        "stream=width,height,codec_name,avg_frame_rate,r_frame_rate,duration,nb_frames,"
+        "stream=width,height,sample_aspect_ratio,pix_fmt,codec_name,avg_frame_rate,r_frame_rate,duration,nb_frames,"
         "start_pts,time_base,duration_ts:stream_side_data=rotation:format=duration,start_time,format_name",
         "-of", "json", "-i", path,
     ])
@@ -92,9 +92,17 @@ def _identity(path):
 def _metadata(path):
     stream, container = _streams(path, _identity(path))
     width, height = stream["width"], stream["height"]
+    # FFmpeg auto-rotates the decoded pixels. A quarter turn also inverts
+    # the pixel aspect, so rotate the display ratio along with the raster.
+    try:
+        sar = Fraction(stream.get("sample_aspect_ratio", "1:1").replace(":", "/"))
+    except (ValueError, ZeroDivisionError):
+        sar = 1
+    aspect = width * (sar if sar > 0 else 1) / height
     for side in stream.get("side_data_list", []):
         if side.get("rotation", 0) % 180 == 90:
             width, height = height, width
+            aspect = 1 / aspect
             break
     fps = 0.0
     for key in ("avg_frame_rate", "r_frame_rate"):
@@ -108,7 +116,8 @@ def _metadata(path):
     count = int(stream.get("nb_frames", 0))
     if not math.isfinite(duration) or duration <= 0:
         duration = count / fps if fps else 0.0
-    return dict(width=width, height=height, codec=stream.get("codec_name", "unknown"),
+    return dict(width=width, height=height, display_aspect=float(aspect),
+                codec=stream.get("codec_name", "unknown"), pix_fmt=stream.get("pix_fmt", ""),
                 fps=fps, duration=duration, frames=count or round(fps * duration),
                 estimated=not count)
 
@@ -163,8 +172,19 @@ def _selection(path, first, step):
 
 def _thumbs(path, seconds=0, count=1, *, filters=(), large=False):
     seek = ["-ss", f"{seconds:.6f}"] if seconds else []
-    box = "'min(1440,iw)':'min(1080,ih)'" if large else "240:160"
-    chain = [*filters, f"scale={box}:force_original_aspect_ratio=decrease", "format=yuvj444p"]
+    info = _metadata(path)
+    aspect = info["display_aspect"]
+    w, h = (min(1440, info["width"]), min(1080, info["height"])) if large else (240, 160)
+    width = max(1, round(min(w, h * aspect)))
+    height = max(1, round(min(h, w / aspect)))
+    chain = list(filters)
+    # Only alpha-capable formats need a paper layer. Derive it from the
+    # selected frames so seeks, variable timestamps and durations match.
+    if info["pix_fmt"].startswith(("rgba", "argb", "bgra", "abgr", "yuva", "gbrap",
+                                   "ya", "ayuv", "vuya", "uyva", "pal8")):
+        chain.append("format=rgba,split[bg][fg];[bg]lutrgb=r=255:g=255:b=255:a=255[white];"
+                     "[white][fg]overlay=format=rgb:alpha=straight")
+    chain.extend([f"scale={width}:{height}", "setsar=1", "format=yuvj444p"])
     with TemporaryDirectory() as temp:
         _run(path, "ffmpeg", [
             "-nostdin", *seek, "-i", path, "-map", "0:V:0", "-frames:v", str(count),

@@ -20,12 +20,25 @@ class Layout:
     start_count: int | None = 1
     fit: str = "stretch"
     film: bool = False
+    # Video jobs use one display aspect for the whole sequence. It can differ
+    # from the decoded pixel ratio, even after resizing for print.
+    video_aspect: float | None = field(default=None, init=False)
     _warned_overlap: bool = field(default=False, init=False)
     _warned_bounds: bool = field(default=False, init=False)
 
     @property
     def capacity(self) -> int:
         return self.rows * self.columns
+
+    def placed_size(self, width: int, height: int) -> tuple[float, float]:
+        """Physical frame size in points before clipping to the cell."""
+        w, h = self.item_width, self.item_height
+        aspect = self.video_aspect or width / height
+        if self.fit == "pad":
+            return w, w / aspect
+        if self.fit == "crop":
+            return max(w, h * aspect), max(h, w / aspect)
+        return w, h
 
     def check_bounds(self) -> None:
         right = self.left + self.columns * self.item_width + (self.columns - 1) * self.gap
@@ -52,7 +65,7 @@ class Layout:
         top = self.top + row * self.item_height
         bottom = self.top + (row + 1) * self.item_height
         if self.fit == "pad":
-            inset = (self.item_height - self.item_width * height / width) / 2
+            inset = (self.item_height - self.placed_size(width, height)[1]) / 2
             top += inset
             bottom -= inset
             if inset < 0 and not self._warned_overlap:

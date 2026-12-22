@@ -33,7 +33,7 @@ def config():
             **{name: settings(layout) for name, layout in PRESETS.items()},
         },
         "presets": list(PRESETS), "default": DEFAULT_PRESET,
-        "sample": str(SAMPLE), "platform": sys.platform, "picker": sys.platform in ("darwin", "win32"),
+        "sample": str(SAMPLE.resolve()), "platform": sys.platform, "picker": sys.platform in ("darwin", "win32"),
         "missing": [tool for tool in ("ffmpeg", "ffprobe") if not video.tool_path(tool)],
     }
 
@@ -42,7 +42,9 @@ def local_path(value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Enter a local path.")
     text = value.strip()
-    if text[0] in ("'", '"') and text.endswith(text):
+    if text[0] in ("'", '"'):
+        if len(text) < 2 or text[-1] != text[0]:
+            raise ValueError("Check the closing quote on the path.")
         text = text[1:-1]
     path = Path(text).expanduser()
     if not path.is_absolute():
@@ -70,13 +72,8 @@ def thumbnails(data):
 
 def print_size(layout, width, height):
     """Retain enough source pixels for the visible cell at 600 PPI."""
-    w, h = layout.item_width * 600 / 72, layout.item_height * 600 / 72
-    if layout.fit == "stretch":
-        return min(width, math.ceil(w)), min(height, math.ceil(h))
-    ratio = w / width
-    if layout.fit == "crop":
-        ratio = max(ratio, h / height)
-    return min(width, math.ceil(width * ratio)), min(height, math.ceil(height * ratio))
+    w, h = layout.placed_size(width, height)
+    return min(width, math.ceil(w * 600 / 72)), min(height, math.ceil(h * 600 / 72))
 
 
 def choice(data, key, options):
@@ -140,7 +137,8 @@ class JobManager:
     def start(self, data):
         path = local_path(data.get("path"))
         videos = "Videos" if sys.platform == "win32" else "Movies"
-        default = Path.home() / videos if path == SAMPLE or data.get("drop_id") else path.parent
+        # PyInstaller links the static directory into the app's Frameworks folder.
+        default = Path.home() / videos if path == SAMPLE.resolve() or data.get("drop_id") else path.parent
         parent = local_path(data["output"]) if data.get("output") else default
         if parent.exists() and not parent.is_dir():
             raise ValueError("The destination must be a folder.")
@@ -163,29 +161,42 @@ class JobManager:
             if self.worker and self.worker.is_alive():
                 raise RuntimeError("Another export is running.")
             self.stop.clear()
-            self.state = {"phase": "reading", "name": path.name, "count": 0, "total": 0}
+            self.state = {
+                "job_id": uuid4().hex, "phase": "reading", "name": path.name, "count": 0, "total": 0,
+            }
             self.worker = threading.Thread(
                 target=self.run, args=(path, parent, layout, fmt, dpi, step, data), name="export"
             )
             self.worker.start()
             return self.state.copy()
 
-    def cancel(self):
+    def _require_job(self, job_id):
+        # Hold self.lock from this check through the action or folder lookup.
+        if not isinstance(job_id, str) or not job_id:
+            raise ValueError("Missing export ID. Reload Reprint and try again.")
+        if job_id != self.state.get("job_id"):
+            raise RuntimeError("This export is no longer current. Reload to see the latest export.")
+
+    def cancel(self, job_id):
         with self.lock:
+            self._require_job(job_id)
             if self.worker and self.worker.is_alive():
                 self.stop.set()
             return self.state.copy()
 
     def shutdown(self):
-        self.cancel()
-        if self.worker:
-            self.worker.join()
+        with self.lock:
+            self.stop.set()
+            worker = self.worker
+        if worker:
+            worker.join()
 
-    def reveal(self):
-        state = self.status()
-        if state["phase"] != "done":
-            raise ValueError("No completed export.")
-        folder = Path(state["folder"])
+    def reveal(self, job_id):
+        with self.lock:
+            self._require_job(job_id)
+            if self.state["phase"] != "done":
+                raise ValueError("No completed export.")
+            folder = Path(self.state["folder"])
         if not folder.is_dir():
             raise ValueError("The export folder has moved.")
         if sys.platform == "win32":
@@ -197,6 +208,7 @@ class JobManager:
     def run(self, path, parent, layout, fmt, dpi, step, data):
         try:
             info = video.probe(path)
+            layout.video_aspect = info.get("display_aspect")
             first = data.get("first", 1)
             last = data.get("last")
             frames = info["frames"] or 0

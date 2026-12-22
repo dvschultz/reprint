@@ -68,6 +68,16 @@ def test_routes(local):
     assert request("/api/inspect", "POST", "{}", **API) == (400, {"error": "Missing video"})
 
 
+@pytest.mark.parametrize("action", ["cancel", "reveal"])
+def test_job_actions_pass_the_displayed_id_and_report_stale_exports(local, action):
+    request, jobs, _ = local
+    method = getattr(jobs.JobManager.return_value, action)
+    method.side_effect = RuntimeError("This export is no longer current.")
+    status, data = request("/api/" + action, "POST", '{"job_id":"previous"}', **API)
+    method.assert_called_once_with("previous")
+    assert status == 409 and "no longer current" in data["error"]
+
+
 def test_print_guide_downloads_local_templates(local, monkeypatch):
     request, _, _ = local
     root = Path(__file__).resolve().parent

@@ -92,7 +92,7 @@ def test_windows_folders(monkeypatch, tmp_path):
     startfile = Mock()
     monkeypatch.setattr(jobs.os, "startfile", startfile, raising=False)
     manager.update(phase="done", folder=str(tmp_path))
-    manager.reveal()
+    manager.reveal(manager.status()["job_id"])
     startfile.assert_called_once_with(tmp_path)
 
 

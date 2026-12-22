@@ -20,6 +20,38 @@ def test_film_fit(mode):
         jobs.sheet({"mode": mode, "fit": "zoom"})
 
 
+@pytest.mark.parametrize("quote", ["'", '"'])
+def test_quoted_paths(tmp_path, quote):
+    path = tmp_path / "Artist's print.mov"
+    assert jobs.local_path(f" {quote}{path}{quote} ") == path.resolve()
+    assert jobs.local_path(str(path)) == path.resolve()
+    other = '"' if quote == "'" else "'"
+    for invalid in (quote, f"{quote}{path}", f"{quote}{path}{other}"):
+        with pytest.raises(ValueError, match="closing quote"):
+            jobs.local_path(invalid)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="macOS app bundle layout")
+def test_sample_in_symlinked_bundle_defaults_to_movies(tmp_path, monkeypatch):
+    resources = tmp_path / "Reprint.app/Contents/Resources/static"
+    resources.mkdir(parents=True)
+    sample = resources / "sample.mp4"
+    sample.touch()
+    link = tmp_path / "Reprint.app/Contents/Frameworks/static"
+    link.parent.mkdir()
+    link.symlink_to(resources, target_is_directory=True)
+    monkeypatch.setattr(jobs, "SAMPLE", link / sample.name)
+    monkeypatch.setattr(jobs.Path, "home", lambda: tmp_path)
+    assert jobs.config()["sample"] == str(sample.resolve())
+    manager = jobs.JobManager()
+    destinations = []
+    monkeypatch.setattr(manager, "run", lambda path, parent, *args: destinations.append(parent))
+    for path in (jobs.SAMPLE, sample, tmp_path / "clips/sample.mp4"):
+        manager.start(dict(path=str(path), output=""))
+        manager.worker.join()
+    assert destinations == [tmp_path / "Movies", tmp_path / "Movies", (tmp_path / "clips").resolve()]
+
+
 def test_drop_destination(tmp_path, monkeypatch):
     manager = jobs.JobManager()
     destinations = []
@@ -79,6 +111,50 @@ def test_cancel_and_concurrent_start(tmp_path, monkeypatch):
     manager.shutdown()
     assert manager.status()["phase"] == "cancelled"
     assert not list(tmp_path.iterdir())
+
+
+def test_export_actions_are_bound_to_displayed_job(tmp_path, monkeypatch):
+    manager = jobs.JobManager()
+    args = dict(path=str(jobs.SAMPLE), output=str(tmp_path))
+    entered = Event()
+    opened = []
+    monkeypatch.setattr(jobs.os, "startfile", opened.append, raising=False)
+    monkeypatch.setattr(jobs.subprocess, "Popen", lambda cmd: opened.append(jobs.Path(cmd[-1])))
+
+    def complete(*args):
+        manager.update(phase="done", folder=str(tmp_path))
+
+    def wait_for_cancel(*args):
+        entered.set()
+        manager.stop.wait(5)
+        manager.update(phase="cancelled")
+
+    monkeypatch.setattr(manager, "run", complete)
+    previous = manager.start(args)["job_id"]
+    manager.worker.join()
+    current = manager.start(args)["job_id"]
+    manager.worker.join()
+    assert previous != current == manager.status()["job_id"]
+    with pytest.raises(RuntimeError, match="no longer current"):
+        manager.reveal(previous)
+    with pytest.raises(ValueError, match="Missing export ID"):
+        manager.reveal(None)
+    assert not opened
+    manager.reveal(current)
+    assert opened == [tmp_path]
+
+    monkeypatch.setattr(manager, "run", wait_for_cancel)
+    running = manager.start(args)["job_id"]
+    assert entered.wait(5)
+    with pytest.raises(RuntimeError, match="no longer current"):
+        manager.cancel(current)
+    with pytest.raises(ValueError, match="Missing export ID"):
+        manager.cancel(None)
+    assert not manager.stop.is_set()
+    manager.cancel(running)
+    assert manager.stop.is_set()
+    manager.worker.join(timeout=5)
+    assert manager.status()["phase"] == "cancelled"
 
 
 def test_bad_path_and_layout(tmp_path):
