@@ -224,7 +224,7 @@ small {
 .programme .submission {
   border-top: var(--line);
   padding-top: 16px;
-  font-size: 16px;
+  font-size: 15px;
   max-width: none;
 }
 .submission a {
@@ -237,8 +237,8 @@ small {
   padding-top: 16px;
 }
 section p {
-  max-width: 42ch;
-  font-size: clamp(16px, 1.28vw, 22px);
+  max-width: 54ch;
+  font-size: clamp(15px, 1vw, 17px);
   letter-spacing: -0.018em;
   margin-bottom: 18px;
   text-wrap: pretty;
