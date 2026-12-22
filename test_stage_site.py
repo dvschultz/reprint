@@ -1,5 +1,6 @@
 """Exercise the landing page without needing a release build."""
 
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -7,7 +8,19 @@ from zipfile import ZipFile
 
 import pytest
 
-from stage_site import INSTALLERS, stage
+from stage_site import INSTALLERS, SiteLinks, stage
+
+
+def test_vercel_downloads_match_release_assets():
+    site = Path(__file__).resolve().parent / "site"
+    links = SiteLinks()
+    links.feed((site / "index.html").read_text(encoding="utf-8"))
+    redirects = json.loads((site / "vercel.json").read_text(encoding="utf-8"))["redirects"]
+    assert {link for link in links.paths if not (site / link).is_file()} == set(INSTALLERS)
+    assert {r["source"]: r["destination"] for r in redirects} == {
+        f"/{name}": f"https://github.com/dvschultz/reprint/releases/latest/download/{name}"
+        for name in INSTALLERS
+    }
 
 
 def test_missing_installers_leave_existing_output_alone(tmp_path):

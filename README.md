@@ -14,14 +14,14 @@ Download the [Regular 16mm guide](site/templates/direct-anim-16mm_v3.pdf) or [35
 
 Reprint opens in your default browser and processes video on your computer. The desktop installers include Python and the video tools. You don't need to open a terminal to use the app.
 
-**The first public release is still in testing.** If you have a test build, follow the [Mac](#install-on-a-mac) or [Windows](#install-on-windows) steps below. Otherwise, you can [run from source](#run-from-source) now. When a release is available, look under **Assets** on [GitHub Releases](https://github.com/dvschultz/reprint/releases) for the installer for your computer.
+Download Reprint from [the project website](https://laserprint-reprint.artificial-images.com/) or [GitHub Releases](https://github.com/dvschultz/reprint/releases/latest). Follow the [Mac](#install-on-a-mac) or [Windows](#install-on-windows) steps below. You can also [run from source](#run-from-source).
 
 ### Install on a Mac
 
 Choose **About This Mac** from the Apple menu to see your chip or processor.
 
-- **Apple silicon** (M1 or newer), macOS 14 or later — download **Reprint.dmg**.
-- **Intel** — download **Reprint-Intel.dmg**. This build targets macOS 12 Monterey or later. It still needs testing on an older Intel Mac.
+- **Apple silicon** (M1 or newer), macOS 14 or later — download [Reprint.dmg](https://github.com/dvschultz/reprint/releases/latest/download/Reprint.dmg).
+- **Intel** — download [Reprint-Intel.dmg](https://github.com/dvschultz/reprint/releases/latest/download/Reprint-Intel.dmg). This build targets macOS 12 Monterey or later. So far it has been tested under Rosetta only.
 
 1. Double-click the downloaded disk image.
 2. Drag **Reprint** onto the **Applications** folder in the window that opens.
@@ -31,7 +31,7 @@ Click the Reprint icon in the Dock to reopen the browser tab. To stop the app, c
 
 ### Install on Windows
 
-The installer targets Windows 11 on x64 PCs. The current private test build is unsigned.
+Download [Reprint-Setup.exe](https://github.com/dvschultz/reprint/releases/latest/download/Reprint-Setup.exe) for Windows 11 on x64 PCs. The v0.1.0 installer is unsigned, so Windows may display an unknown publisher warning.
 
 1. If you received a ZIP containing the installer, right-click it and choose **Extract All**.
 2. Double-click **Reprint-Setup.exe**. If Windows hides file extensions, look for **Reprint-Setup** with the type **Application**.
@@ -163,7 +163,15 @@ The generator writes 301 numbered PNGs to a new or empty folder. Use `--count 49
 
 The preview tests use Node.js to check that loading thumbnails keeps the selected frame in place. Artists don't need Node.js to run Reprint.
 
-## Stage the landing page
+## Deploy the landing page
+
+The Vercel project serves `site/`. Its [download redirects](site/vercel.json) point to the latest GitHub release. Keep the three installer filenames unchanged when publishing new releases. For page edits, deploy the `site/` directory from the repository root.
+
+```sh
+vercel deploy site --prod --project laserprint-reprint --scope derrick-8841s-projects
+```
+
+### Preview with local installers
 
 From a Git checkout of the release commit, put the matching [Mac installers](macos/README.md) (`Reprint.dmg` and `Reprint-Intel.dmg`) and [Windows installer](windows/README.md) (`Reprint-Setup.exe`) in `dist/`. Run these commands from the repository root to stage and preview the site locally.
 
@@ -172,4 +180,8 @@ uv run --locked stage_site.py
 uv run --locked python -m http.server 8766 --bind 127.0.0.1 --directory build/site
 ```
 
-Open [the local preview](http://127.0.0.1:8766/). The script gets the page, PDF templates and source ZIP from Git `HEAD`, copies the installers and checks local file links before replacing `build/site/`. Commit page edits before staging again. Use **`build/site/`** as the static hosting root. The tracked `site/` directory alone lacks the installers and ZIP. Staging leaves publishing to a separate step.
+Open [the local preview](http://127.0.0.1:8766/). The script gets the page, PDF templates and source ZIP from Git `HEAD`, copies the installers and checks local file links before replacing `build/site/`. Commit page edits before staging again.
+
+## License
+
+Reprint’s code is available under the [MIT License](LICENSE). The featured films, sample video and PDF templates are excluded from this license. Third-party software retains its own licenses.

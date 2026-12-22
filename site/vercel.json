@@ -1,0 +1,19 @@
+{
+  "redirects": [
+    {
+      "source": "/Reprint.dmg",
+      "destination": "https://github.com/dvschultz/reprint/releases/latest/download/Reprint.dmg",
+      "permanent": false
+    },
+    {
+      "source": "/Reprint-Intel.dmg",
+      "destination": "https://github.com/dvschultz/reprint/releases/latest/download/Reprint-Intel.dmg",
+      "permanent": false
+    },
+    {
+      "source": "/Reprint-Setup.exe",
+      "destination": "https://github.com/dvschultz/reprint/releases/latest/download/Reprint-Setup.exe",
+      "permanent": false
+    }
+  ]
+}
