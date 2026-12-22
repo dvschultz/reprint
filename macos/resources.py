@@ -1,13 +1,14 @@
 """Generate the app icon from Reprint's stacked film logo and collect notices."""
 
 from importlib.metadata import distribution
+import os
 from pathlib import Path
 import shutil
 import sysconfig
 
 from PIL import Image, ImageDraw, ImageFilter
 
-build = Path("build/mac")
+build = Path(os.environ["REPRINT_BUILD_DIR"])
 output = build / "Notices"
 output.mkdir(exist_ok=True)
 for name in ("numpy", "pillow", "imagecodecs", "pyobjc-framework-cocoa", "pyinstaller"):
@@ -35,7 +36,8 @@ for path in (
     "Reprint includes FFmpeg and ffprobe 9.1 from https://ffmpeg.org/\n"
     "They run as separate programs on this Mac. The unmodified source archive,\n"
     "build script and license are here. To rebuild, unpack the archive, then run\n"
-    "bash ../ffmpeg.sh from its directory with Xcode Command Line Tools installed.\n"
+    f"REPRINT_ARCH={os.environ['REPRINT_ARCH']} bash ../ffmpeg.sh from its directory\n"
+    "with Xcode Command Line Tools installed. Intel builds also require NASM.\n"
 )
 
 icon = Image.new("RGBA", (1024, 1024))

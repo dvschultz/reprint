@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 root = Path(SPECPATH).parent
-work = root / "build/mac"
+work = Path(os.environ["REPRINT_BUILD_DIR"])
 sign = os.environ.get("REPRINT_SIGN_IDENTITY") or None
 a = Analysis(
     [str(root / "macos/launcher.py")],
@@ -15,7 +15,7 @@ a = Analysis(
 )
 exe = EXE(
     PYZ(a.pure), a.scripts, [], exclude_binaries=True, name="Reprint",
-    console=False, target_arch="arm64", codesign_identity=sign,
+    console=False, target_arch=os.environ["REPRINT_ARCH"], codesign_identity=sign,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="Reprint")
 app = BUNDLE(
@@ -24,7 +24,7 @@ app = BUNDLE(
     info_plist={
         "CFBundleShortVersionString": "0.1.0",
         "CFBundleVersion": "1",
-        "LSMinimumSystemVersion": "14.0",
+        "LSMinimumSystemVersion": os.environ["MACOSX_DEPLOYMENT_TARGET"],
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "Derrick Schultz",
     },

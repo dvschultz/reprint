@@ -3,7 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${APPLE_KEYCHAIN_PROFILE:?Set APPLE_KEYCHAIN_PROFILE to the saved notarytool profile name.}"
-image=dist/Reprint.dmg
+case "${REPRINT_ARCH:-$(uname -m)}" in
+  arm64) image=dist/Reprint.dmg ;;
+  x86_64) image=dist/Reprint-Intel.dmg ;;
+  *) echo "REPRINT_ARCH must be arm64 or x86_64." >&2; exit 1 ;;
+esac
 codesign --verify --strict --verbose "$image"
 codesign -dvv "$image" 2>&1 | grep '^Authority=Developer ID Application:'
 xcrun notarytool submit "$image" --keychain-profile "$APPLE_KEYCHAIN_PROFILE" --wait --no-progress
