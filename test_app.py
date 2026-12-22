@@ -68,6 +68,20 @@ def test_routes(local):
     assert request("/api/inspect", "POST", "{}", **API) == (400, {"error": "Missing video"})
 
 
+def test_print_guide_downloads_local_templates(local, monkeypatch):
+    request, _, _ = local
+    root = Path(__file__).resolve().parent
+    monkeypatch.setattr(app, "STATIC", root / "static")
+    _, html = request("/")
+    guide = html.split(b'<dialog id="help"', 1)[1].split(b"</dialog>", 1)[0]
+    for name in ("direct-anim-16mm_v3.pdf", "direct-anim-35mm-4perf_v3.pdf"):
+        route = f"/templates/{name}"
+        assert f'href="{route}"'.encode() in guide
+        assert request(route) == (200, (root / "site" / "templates" / name).read_bytes())
+    assert request("/templates/unknown.pdf", **API)[0] == 404
+    assert request("/templates/../index.html", **API)[0] == 404
+
+
 def test_rejects_external_or_malformed_requests_before_start(local):
     request, jobs, _ = local
     assert request("/", Host="foreign.example")[0] == 403

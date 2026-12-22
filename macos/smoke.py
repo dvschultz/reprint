@@ -21,6 +21,11 @@ def check(url):
         assert b"/preview.js" in response.read()
     with urlopen(url + "preview.js", timeout=5) as response:
         assert b"openInspector" in response.read()
+    for name in ("direct-anim-16mm_v3.pdf", "direct-anim-35mm-4perf_v3.pdf"):
+        with urlopen(url + "templates/" + name, timeout=5) as response:
+            assert response.headers.get_content_type() == "application/pdf", name
+            pdf = response.read()
+            assert pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF"), name
     config = call("config")
     assert not config["missing"]
     path = config["sample"]

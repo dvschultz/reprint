@@ -46,9 +46,18 @@ def check(url, log, activation_event):
         with client.open(request, timeout=60) as response:
             return json.load(response)
 
-    for asset, marker in [("", b"/preview.js"), ("preview.js", b"openInspector")]:
+    for asset, marker in [
+        ("", b"/preview.js"),
+        ("preview.js", b"openInspector"),
+        ("templates/direct-anim-16mm_v3.pdf", b"%PDF-"),
+        ("templates/direct-anim-35mm-4perf_v3.pdf", b"%PDF-"),
+    ]:
         with client.open(url + asset, timeout=10) as response:
-            require(marker in response.read(), f"Missing web app asset {asset}")
+            body = response.read()
+            require(marker in body, f"Missing web app asset {asset}")
+            if asset.endswith(".pdf"):
+                require(response.headers.get_content_type() == "application/pdf"
+                        and body.rstrip().endswith(b"%%EOF"), f"Invalid template {asset}")
     config = call("config")
     require(not config["missing"], f"Missing tools: {config['missing']}")
     path = config["sample"]

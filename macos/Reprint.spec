@@ -9,7 +9,11 @@ a = Analysis(
     [str(root / "macos/launcher.py")],
     pathex=[str(root)],
     binaries=[(str(work / "ffmpeg-9.1" / name), "tools") for name in ("ffmpeg", "ffprobe")],
-    datas=[(str(root / "static"), "static"), (str(work / "Notices"), "Notices")],
+    datas=[
+        (str(root / "static"), "static"),
+        (str(root / "site/templates/*.pdf"), "site/templates"),
+        (str(work / "Notices"), "Notices"),
+    ],
     hiddenimports=["imagecodecs." + name for name in ("_png", "_tiff", "_shared_cython", "_shared")],
     excludes=["tkinter", "pytest", "pydoc", "unittest.mock"],
 )

@@ -19,6 +19,11 @@ import presets
 
 
 STATIC = Path(__file__).resolve().parent / "static"
+TEMPLATES = STATIC.parent / "site" / "templates"
+TEMPLATE_FILES = {
+    f"/templates/{name}": TEMPLATES / name
+    for name in ("direct-anim-16mm_v3.pdf", "direct-anim-35mm-4perf_v3.pdf")
+}
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
@@ -104,7 +109,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_body(self, status, mime, body):
         self.send_response(status)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
+        if mime.startswith("text/") or mime == "application/json":
+            mime += "; charset=utf-8"
+        self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -150,6 +157,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == "GET" and route in ASSETS:
             name, mime = ASSETS[route]
             return self.send_body(200, mime, (STATIC / name).read_bytes())
+        if self.command == "GET" and route in TEMPLATE_FILES:
+            return self.send_body(200, "application/pdf", TEMPLATE_FILES[route].read_bytes())
         if self.headers.get("X-Reprint") != "1":
             return self.reply(403, {"error": "Expected a request from Reprint."})
         action = self.server.routes.get((self.command, route))

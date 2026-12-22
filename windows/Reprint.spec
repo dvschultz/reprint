@@ -9,7 +9,12 @@ analysis = Analysis(
     pathex=[str(root)],
     binaries=[(str(path), "tools") for path in sorted((work / "tools").iterdir())
               if path.suffix.lower() in {".exe", ".dll"}],
-    datas=[(str(root / "static"), "static"), (str(work / "Notices"), "Notices"), (icon, ".")],
+    datas=[
+        (str(root / "static"), "static"),
+        (str(root / "site/templates/*.pdf"), "site/templates"),
+        (str(work / "Notices"), "Notices"),
+        (icon, "."),
+    ],
     hiddenimports=[
         "pystray._win32", "pystray._util.win32", "windows.smoke",
         "imagecodecs._png", "imagecodecs._tiff",

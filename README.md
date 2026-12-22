@@ -6,6 +6,8 @@ Print at **100% / actual size** with page fitting disabled. The film sheets use 
 
 ## Film templates
 
+Open **Print guide** in Reprint to download either PDF offline.
+
 Download the [Regular 16mm guide](site/templates/direct-anim-16mm_v3.pdf) or [35mm 4-perf guide](site/templates/direct-anim-35mm-4perf_v3.pdf) to position clear film leader. Print the guide separately on US Letter at actual size. Check alignment with one test sheet before printing a batch.
 
 ## Install Reprint
