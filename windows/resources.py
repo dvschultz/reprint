@@ -45,12 +45,21 @@ def verified_download(url, path, sha256):
 def video_tools():
     notices = NOTICES / "FFmpeg"
     notices.mkdir(parents=True, exist_ok=True)
-    verified_download(BINARY_URL, BUILD / "ffmpeg.zip",
-                      "6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7")
-    verified_download(SOURCE_URL, notices / "ffmpeg-src.tar.gz",
-                      "aab7b57247ee1720666494eb857fe779e43ff41284c897ac08f9b64de5b0b3e5")
-    verified_download(RECIPE_URL, notices / "ffmpeg-build-scripts.tar.gz",
-                      "ab069bc6e1e6929c1693620ce5c1d183994b3695ddfecb2709af214833486f17")
+    verified_download(
+        BINARY_URL,
+        BUILD / "ffmpeg.zip",
+        "6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7",
+    )
+    verified_download(
+        SOURCE_URL,
+        notices / "ffmpeg-src.tar.gz",
+        "aab7b57247ee1720666494eb857fe779e43ff41284c897ac08f9b64de5b0b3e5",
+    )
+    verified_download(
+        RECIPE_URL,
+        notices / "ffmpeg-build-scripts.tar.gz",
+        "ab069bc6e1e6929c1693620ce5c1d183994b3695ddfecb2709af214833486f17",
+    )
     tools = BUILD / "tools"
     if tools.exists():
         shutil.rmtree(tools)
@@ -82,7 +91,7 @@ def notices():
         folder = NOTICES / f"{name}-{package.version}"
         for entry in package.files:
             if "licenses" in entry.parts:
-                relative = Path(*entry.parts[entry.parts.index("licenses") + 1:])
+                relative = Path(*entry.parts[entry.parts.index("licenses") + 1 :])
             elif entry.name.upper().startswith(("LICENSE", "COPYING")):
                 relative = Path(entry.name)
             else:
@@ -114,7 +123,10 @@ def icon():
         for y in (369, 720):
             draw.rounded_rectangle((x, y, x + 36, y + 35), 6, "white")
     draw.polygon(((507, 452), (507, 671), (690, 562)), fill="white")
-    image.save(BUILD / "Reprint.ico", sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
+    image.save(
+        BUILD / "Reprint.ico",
+        sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)],
+    )
 
 
 if __name__ == "__main__":
