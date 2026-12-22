@@ -4,33 +4,72 @@ Reprint turns a video or a folder of image frames into 16mm film strips, 35mm fi
 
 Print at **100% / actual size** with page fitting disabled. The film sheets use the V3 template from the original scripts. No Adobe software is required.
 
-## Install on a Mac
+## Install Reprint
 
-On an Apple Silicon Mac (M1 or newer) running macOS 14 or later, open the released **Reprint.dmg**, drag **Reprint** to **Applications**, and double-click it. Reprint opens in the default browser and includes the video tools. Everything runs locally. Click the Dock icon to reopen the page or choose **Quit** from the Dock menu to stop the app.
+Reprint opens in your default browser and processes video on your computer. The desktop installers include Python and the video tools. You don't need to open a terminal to use the app.
 
-Developers can [build and verify the disk image](macos/README.md). Use a signed and notarized build for distribution.
+**The first public release is still in testing.** If you have a test build, follow the [Mac](#install-on-a-mac) or [Windows](#install-on-windows) steps below. Otherwise, you can [run from source](#run-from-source) now. When a release is available, look under **Assets** on [GitHub Releases](https://github.com/dvschultz/reprint/releases) for the installer for your computer.
 
-## Install on Windows
+### Install on a Mac
 
-The Windows 11 x64 installer is in testing. When a signed build is available, open **Reprint-Setup.exe**, choose **Install**, then open **Reprint** from Start. Installation is for your Windows account. The app includes the video tools and opens in your browser. Your video stays on your PC.
+Requires an Apple Silicon Mac (M1 or newer) running macOS 14 or later.
 
-Open Reprint again from Start to return to the same session. To stop it, right-click the Reprint icon near the clock and choose **Quit Reprint**. The icon may be under **Show hidden icons**.
+1. Double-click **Reprint.dmg**.
+2. Drag **Reprint** onto the **Applications** folder in the window that opens.
+3. Eject the Reprint disk image, then open **Reprint** from **Applications**.
 
-See [Windows builds and testing](windows/README.md) for the installer workflow and signing steps.
+Click the Reprint icon in the Dock to reopen the browser tab. To stop the app, choose **Quit** from its Dock menu.
+
+### Install on Windows
+
+The installer targets Windows 11 on x64 PCs. The current private test build is unsigned.
+
+1. If you received a ZIP containing the installer, right-click it and choose **Extract All**.
+2. Double-click **Reprint-Setup.exe** and choose **Install**. Setup installs Reprint for your Windows account.
+3. Leave **Open Reprint** checked and click **Finish**. You can also launch **Reprint** from the Start menu.
+
+Open Reprint again from Start to return to the same session. To stop it, right-click the Reprint icon near the clock and choose **Quit Reprint**. Look under **Show hidden icons** if you don't see it.
+
+### Check your installation
+
+1. Click **Try the sample** or **Use sample**. The ten-second clip should fill one sheet with 300 frames using the default 16mm layout.
+2. Leave **Save to** blank and click **Export PDF**.
+3. Click **Show in Finder** or **Show in File Explorer**. Open `sheets.pdf` in the new folder under **Movies** on Mac or **Videos** on Windows.
+
+Closing the browser tab leaves Reprint running. If the page doesn't open, use **Open Reprint in Browser** in the Mac app menu or the Windows tray menu. Wait for exports to finish before quitting.
 
 ## Run from source
 
-Double-click **Reprint.command** on macOS, or run the following from the project directory. The app needs [uv](https://docs.astral.sh/uv/), FFmpeg and ffprobe. On a Mac with Homebrew you can install them with `brew install uv ffmpeg`.
+Download and extract the repository with **Code → Download ZIP**, or clone it with Git. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and FFmpeg, which includes ffprobe.
+
+On **Mac**, open Terminal and use Homebrew.
+
+```sh
+brew install uv ffmpeg
+```
+
+On **Windows**, open PowerShell and use WinGet.
+
+```powershell
+winget install --id astral-sh.uv --exact
+winget install --id Gyan.FFmpeg.Essentials --exact
+```
+
+Open a new terminal in the extracted folder containing `app.py` and `uv.lock`. Run the following command on either platform.
 
 ```sh
 uv run --locked app.py
 ```
 
-The terminal command opens [Reprint on this computer](http://127.0.0.1:8765/). The double-click launcher picks an available port. Keep the terminal open while working. Press **Control-C** there to stop the server and cancel an active export. For a different port or to skip opening a browser, use `--port 8766` or `--no-open`.
+The first run downloads dependencies and opens [Reprint on this computer](http://127.0.0.1:8765/). Keep the terminal open while working. Press **Control-C** there to stop the server and cancel an active export. If the port is busy, run `uv run --locked app.py --port 0` and use the address printed in the terminal. Add `--no-open` to skip opening a browser.
+
+On Mac, you can also double-click **Reprint.command** after installing the dependencies. It picks an available port automatically.
+
+To build an installer, see the [Mac disk image guide](macos/README.md) or the [Windows installer guide](windows/README.md).
 
 ## Make a print
 
-1. Drop a video in the app, use the folder button or paste an absolute path. **Try the sample** loads a ten-second clip.
+1. Drop a video in the app, use the folder button or paste an absolute path.
 2. Drag the playhead and use **Set in** and **Set out**, or enter frame numbers. Both ends are included. **Every Nth** at 1 keeps all frames. At 3 with In set to 11, Reprint takes frames 11, 14, 17 and so on. Leave Out blank to include the rest of the clip. The app uses the first video stream, skipping cover art and audio.
 3. Choose a layout. Click any cell to see the original beside its print orientation, compare fits and check crop guides. Type a sheet number to jump or use the double arrows to go to the ends. **Margins** overlays the printer boundary. Preview thumbnails load for the visible sheet, up to 1,200 per page for very dense custom grids. Counts and page positions may be estimates until extraction finishes. The strip is a sampled overview.
 4. Choose **Save to** or leave it blank. Dropped videos and the sample default to a new folder in **Movies** on Mac or **Videos** on Windows. For videos opened by path or picker, the new folder goes beside the source. **Keep extracted PNGs** adds a `frames/` subfolder in chronological order. The Brother check is on by default.
