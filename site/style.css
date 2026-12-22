@@ -13,7 +13,7 @@
     Arial,
     sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: #e5e5e5;
 }
 body {
   margin: auto;
