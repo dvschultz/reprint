@@ -156,6 +156,20 @@ Line 132 keeps line 28's placements on a portrait page. The right edge is 719.6 
 uv run generate_frames.py sample-frames
 uv run reprint.py 16mm sample-frames -o sample.pdf
 uv run pytest -q -s
+node --test test_preview.cjs
 ```
 
 The generator writes 301 numbered PNGs to a new or empty folder. Use `--count 49` for two 4-perf pages or `--count 21` for two default grid pages. Tests require Poppler's `pdftoppm` on PATH. They check PDF coordinates and measure visible borders, order, orientation and page breaks at 600 DPI against the JSX values.
+
+The preview tests use Node.js to check that loading thumbnails keeps the selected frame in place. Artists don't need Node.js to run Reprint.
+
+## Stage the landing page
+
+From a Git checkout of the release commit, put the matching [Mac installers](macos/README.md) (`Reprint.dmg` and `Reprint-Intel.dmg`) and [Windows installer](windows/README.md) (`Reprint-Setup.exe`) in `dist/`. Run these commands from the repository root to stage and preview the site locally.
+
+```sh
+uv run --locked stage_site.py
+uv run --locked python -m http.server 8766 --bind 127.0.0.1 --directory build/site
+```
+
+Open [the local preview](http://127.0.0.1:8766/). The script gets the page, PDF templates and source ZIP from Git `HEAD`, copies the installers and checks local file links before replacing `build/site/`. Commit page edits before staging again. Use **`build/site/`** as the static hosting root. The tracked `site/` directory alone lacks the installers and ZIP. Staging leaves publishing to a separate step.
