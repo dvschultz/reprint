@@ -42,4 +42,5 @@ try {
 }
 if ((Test-Path $app) -or (Test-Path $shortcut)) { throw 'Incomplete uninstall' }
 $hash = (Get-FileHash $setup).Hash.ToLowerInvariant()
-"$hash  Reprint-Setup.exe" | Set-Content -Encoding ascii "$setup.sha256"
+# LF keeps the filename readable by macOS shasum and Linux sha256sum.
+"$hash  Reprint-Setup.exe`n" | Set-Content -NoNewline -Encoding ascii "$setup.sha256"
