@@ -34,7 +34,6 @@ a:focus-visible {
 p,
 h1,
 h2,
-h3,
 ol {
   margin: 0;
 }
@@ -75,7 +74,6 @@ header p {
   font-size: 14px;
 }
 .download .button {
-  width: 100%;
   min-width: max-content;
   margin: 0;
 }
@@ -91,7 +89,7 @@ header p {
   color: var(--paper);
   padding: 13px 18px;
   min-width: 208px;
-  width: fit-content;
+  width: 100%;
   font-size: 16px;
   font-weight: 500;
   text-decoration: none;
@@ -225,7 +223,8 @@ small {
   border-top: var(--line);
   padding-top: 16px;
   font-size: 15px;
-  max-width: none;
+  letter-spacing: -0.018em;
+  margin-bottom: 18px;
 }
 .submission a {
   display: inline-block;
@@ -235,15 +234,7 @@ small {
   border-top: 1px solid;
   padding-top: 16px;
 }
-section p {
-  max-width: 54ch;
-  font-size: clamp(15px, 1vw, 17px);
-  letter-spacing: -0.018em;
-  margin-bottom: 18px;
-  text-wrap: pretty;
-}
-.templates a,
-#software p + a:not(.button) {
+#software a:not(.button) {
   font-size: 15px;
 }
 .templates a {
@@ -253,26 +244,10 @@ section p {
 .software-preview {
   min-width: 0;
   order: -1;
-}
-#software img {
   display: block;
   width: 100%;
   height: auto;
   border: var(--line);
-}
-#software small {
-  margin-bottom: 22px;
-}
-#software .button {
-  margin-top: 26px;
-  width: min(100%, 340px);
-}
-h3 {
-  font-size: clamp(32px, 3vw, 56px);
-  line-height: 1.08;
-  letter-spacing: -0.05em;
-  font-weight: 500;
-  margin: 8px 0 16px;
 }
 footer {
   border-top: 1px solid;
