@@ -4,6 +4,10 @@ Reprint turns a video or a folder of image frames into 16mm film strips, 35mm fi
 
 Print at **100% / actual size** with page fitting disabled. The film sheets use the V3 template from the original scripts. No Adobe software is required.
 
+## Film templates
+
+Download the [Regular 16mm guide](site/templates/direct-anim-16mm_v3.pdf) or [35mm 4-perf guide](site/templates/direct-anim-35mm-4perf_v3.pdf) to position clear film leader. Print the guide separately on US Letter at actual size. Check alignment with one test sheet before printing a batch.
+
 ## Install Reprint
 
 Reprint opens in your default browser and processes video on your computer. The desktop installers include Python and the video tools. You don't need to open a terminal to use the app.
@@ -12,9 +16,12 @@ Reprint opens in your default browser and processes video on your computer. The 
 
 ### Install on a Mac
 
-Requires an Apple Silicon Mac (M1 or newer) running macOS 14 or later.
+Choose **About This Mac** from the Apple menu to see your chip or processor.
 
-1. Double-click **Reprint.dmg**.
+- **Apple silicon** (M1 or newer), macOS 14 or later — download **Reprint.dmg**.
+- **Intel** — download **Reprint-Intel.dmg**. This build targets macOS 12 Monterey or later. It still needs testing on an older Intel Mac.
+
+1. Double-click the downloaded disk image.
 2. Drag **Reprint** onto the **Applications** folder in the window that opens.
 3. Eject the Reprint disk image, then open **Reprint** from **Applications**.
 

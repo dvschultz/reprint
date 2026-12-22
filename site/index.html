@@ -17,8 +17,14 @@
       <h1>Reprint</h1>
       <p>Open-source software for laser printing digital video onto 16mm and 35mm film.</p>
       <div class="download">
-        <a class="button" href="Reprint.dmg" download
-          >Download for Mac <span aria-hidden="true">↓</span></a
+        <a class="button" href="Reprint.dmg" download aria-label="Download for Mac (Apple silicon)"
+          >Mac (Apple silicon) <span aria-hidden="true">↓</span></a
+        >
+        <a class="button" href="Reprint-Intel.dmg" download aria-label="Download for Mac (Intel)"
+          >Mac (Intel) <span aria-hidden="true">↓</span></a
+        >
+        <a class="button" href="Reprint-Setup.exe" download aria-label="Download for Windows"
+          >Windows <span aria-hidden="true">↓</span></a
         >
         <a href="#software">Installation &amp; source</a>
       </div>
@@ -83,12 +89,11 @@
             </li>
           </ol>
           <p class="submission">
-            Made a film with this technique?
             <a
               href="mailto:dvsmethid@gmail.com?subject=Reprint%20film%20submission&amp;body=Film%20title%3A%20%0D%0AFilmmaker%3A%20%0D%0AViewing%20link%3A%20"
               >Email a link</a
             >
-            for a chance to be featured here.
+            to be featured here.
           </p>
           <div class="technique">
             <h2>The technique</h2>
@@ -102,6 +107,15 @@
             </p>
             <a href="https://mononoawarefilm.com/community-workshops">MONO NO AWARE workshops ↗</a>
           </div>
+          <div class="templates" id="templates">
+            <h2>Film templates</h2>
+            <p>
+              Use these guides to position clear film leader. Print on US Letter at 100% with
+              page fitting off. Check alignment on a test sheet first.
+            </p>
+            <a href="templates/direct-anim-16mm_v3.pdf" download>Regular 16mm PDF ↓</a>
+            <a href="templates/direct-anim-35mm-4perf_v3.pdf" download>35mm 4-perf PDF ↓</a>
+          </div>
         </div>
       </section>
       <section id="software" aria-labelledby="install">
@@ -114,20 +128,31 @@
         />
         <div>
           <h2 id="install">Software</h2>
-          <h3>Reprint for Mac</h3>
+          <h3>Reprint for Mac and Windows</h3>
           <p>
             Choose a clip, set your in and out frames, and check the crop. Export a PDF or TIFF and print
-            at actual size. Your video stays on your Mac.
+            at actual size. Your video stays on your computer.
           </p>
           <a class="button" href="Reprint.dmg" download
-            >Download for Mac <span aria-hidden="true">↓</span></a
+            >Download for Mac (Apple silicon) <span aria-hidden="true">↓</span></a
           >
-          <small>v0.1.0 · Apple Silicon · macOS 14+</small>
+          <small>v0.1.0 · M1 or newer · macOS 14+</small>
+          <a class="button" href="Reprint-Intel.dmg" download
+            >Download for Mac (Intel) <span aria-hidden="true">↓</span></a
+          >
+          <small>v0.1.0 · Intel · Targets macOS 12+ · Test build</small>
           <p>
-            Open the disk image, drag Reprint into Applications, then open it. The app launches in your
-            browser.
+            Check the Apple menu under About This Mac to choose your download. Open the disk image,
+            drag Reprint into Applications, then open Reprint.
           </p>
-          <p>Reprint for Windows 11 (64-bit) is in testing.</p>
+          <a class="button" href="Reprint-Setup.exe" download
+            >Download for Windows <span aria-hidden="true">↓</span></a
+          >
+          <small>v0.1.0 · Windows 11 x64 · Unsigned test build</small>
+          <p>
+            Run Reprint-Setup.exe, click Next, then Install. Leave Open Reprint checked and click
+            Finish to launch it in your browser.
+          </p>
           <a href="Reprint-source.zip" download>Download source code ↓</a>
         </div>
       </section>
