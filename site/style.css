@@ -234,6 +234,13 @@ small {
   border-top: 1px solid;
   padding-top: 16px;
 }
+.templates p {
+  max-width: 54ch;
+  font-size: clamp(15px, 1vw, 17px);
+  letter-spacing: -0.018em;
+  margin-bottom: 18px;
+  text-wrap: pretty;
+}
 #software a:not(.button) {
   font-size: 15px;
 }
