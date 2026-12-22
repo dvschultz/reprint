@@ -45,14 +45,14 @@ section {
   align-items: start;
 }
 header {
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr 1fr;
   align-items: end;
   align-items: last baseline;
-  column-gap: clamp(24px, 3.5vw, 60px);
-  padding: 4vw 0 3.6vw;
+  row-gap: clamp(24px, 2.5vw, 44px);
+  padding: 4vw 0 28px;
 }
 h1 {
-  font-size: min(10.9vw, 188px);
+  font-size: min(13.9vw, 238px);
   font-weight: 550;
   letter-spacing: -0.057em;
   line-height: 0.94;
@@ -61,18 +61,26 @@ h1 {
 header p {
   max-width: 18em;
   line-height: 1.15;
-  font-size: clamp(19px, 1.94vw, 34px);
+  font-size: clamp(19px, 2.5vw, 43px);
   letter-spacing: -0.034em;
   text-wrap: balance;
 }
 .download {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   text-align: center;
   font-size: 14px;
 }
 .download .button {
   width: 100%;
-  padding-block: 8px;
-  margin-bottom: 6px;
+  min-width: max-content;
+  margin: 0;
+}
+.download a:last-child {
+  margin-left: 16px;
 }
 .button {
   display: flex;
@@ -272,10 +280,6 @@ footer > a {
   white-space: nowrap;
 }
 @media (max-width: 1020px) {
-  header {
-    grid-template-columns: 1fr 1.1fr auto;
-    gap: 24px;
-  }
   .button {
     min-width: 0;
     gap: 14px;
@@ -304,6 +308,14 @@ footer > a {
   }
   header p {
     font-size: 22px;
+  }
+  .download {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px 6px;
+  }
+  .download a:last-child {
+    grid-column: 1 / -1;
+    margin-left: 0;
   }
   .screen {
     position: static;
@@ -334,5 +346,19 @@ footer > a {
   }
   #software img {
     order: 2;
+  }
+}
+@media (max-width: 610px) {
+  .download .button {
+    display: grid;
+    min-width: 0;
+    grid-template-rows: 1fr auto;
+    justify-content: center;
+    height: 100%;
+    gap: 4px;
+    padding: 10px 4px;
+    font-size: clamp(13px, 3.5vw, 15px);
+    line-height: 1.2;
+    text-wrap: balance;
   }
 }
