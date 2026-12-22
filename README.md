@@ -25,8 +25,9 @@ Click the Reprint icon in the Dock to reopen the browser tab. To stop the app, c
 The installer targets Windows 11 on x64 PCs. The current private test build is unsigned.
 
 1. If you received a ZIP containing the installer, right-click it and choose **Extract All**.
-2. Double-click **Reprint-Setup.exe** and choose **Install**. Setup installs Reprint for your Windows account.
-3. Leave **Open Reprint** checked and click **Finish**. You can also launch **Reprint** from the Start menu.
+2. Double-click **Reprint-Setup.exe**. If Windows hides file extensions, look for **Reprint-Setup** with the type **Application**.
+3. Keep the suggested folder and click **Next**, then **Install**. Setup installs Reprint for your Windows account.
+4. Leave **Open Reprint** checked and click **Finish**. You can also launch **Reprint** from the Start menu.
 
 Open Reprint again from Start to return to the same session. To stop it, right-click the Reprint icon near the clock and choose **Quit Reprint**. Look under **Show hidden icons** if you don't see it.
 
@@ -34,7 +35,8 @@ Open Reprint again from Start to return to the same session. To stop it, right-c
 
 1. Click **Try the sample** or **Use sample**. The ten-second clip should fill one sheet with 300 frames using the default 16mm layout.
 2. Leave **Save to** blank and click **Export PDF**.
-3. Click **Show in Finder** or **Show in File Explorer**. Open `sheets.pdf` in the new folder under **Movies** on Mac or **Videos** on Windows.
+3. Click **Show in Finder** or **Show in File Explorer**. If the folder opens behind your browser on Windows, click the flashing folder icon on the taskbar.
+4. Open `sheets.pdf` in the new folder under **Movies** on Mac or **Videos** on Windows. You should see ten strips of 30 frames each.
 
 Closing the browser tab leaves Reprint running. If the page doesn't open, use **Open Reprint in Browser** in the Mac app menu or the Windows tray menu. Wait for exports to finish before quitting.
 
